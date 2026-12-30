@@ -4,6 +4,8 @@
 
 **After January 3, `/buddy` leaves Claude Code. They can stay with you.**
 
+<img src="assets/buddydex.gif" alt="Main image, showing the plugin" width="900">
+
 All 44 buddies. Both seasons. Every animation, 1:1.<br>
 Plus everything they never got to do: eggs, a dex, whispers, friends, gifts and shinies.
 
