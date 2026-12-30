@@ -4,8 +4,6 @@
 
 **After January 3, `/buddy` leaves Claude Code. They can stay with you.**
 
-<img src="assets/buddydex.gif" alt="Main image, showing the plugin" width="900">
-
 All 44 buddies. Both seasons. Every animation, 1:1.<br>
 Plus everything they never got to do: eggs, a dex, whispers, friends, gifts and shinies.
 
@@ -16,13 +14,15 @@ Plus everything they never got to do: eggs, a dex, whispers, friends, gifts and 
 
 [Install](#install) · [What they do](#what-they-do-now) · [Codex and others](#codex-gemini-cli-and-cursor) · [Compare](#how-it-compares) · [Questions](#questions) · [Guide](GUIDE.md)
 
-<img src="assets/all-44.svg" alt="All 44 buddies moving at once: 26 winter ones in the snow, 18 spring ones on the grass" width="900">
+<img src="assets/buddydex.gif" alt="Main image, showing the plugin" width="900">
 
 </div>
 
 Anthropic's winter buddies [leave your message box after January 3](https://code.claude.com/docs/en/buddy). The spring ones had their season in April. BuddyDex is the only project I know of that keeps **every buddy from both seasons** in one game that does not end.
 
 These are not lookalikes. Every pose, face, hat and move is the original, frame for frame and at the original speed, down to the two secret tricks that each winter buddy has to itself.
+
+<img src="assets/all-44.svg" alt="All 44 buddies moving at once: 26 winter ones in the snow, 18 spring ones on the grass" width="900">
 
 ## Install
 
