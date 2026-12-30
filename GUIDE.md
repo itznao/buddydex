@@ -110,6 +110,24 @@ BuddyDex does not add commands, their output, files, or the project's name and f
 
 BuddyDex makes no network requests of its own and runs no commands. Its save is kept on your computer.
 
+## The window
+
+For Codex, Gemini CLI, Cursor and others, BuddyDex runs in a terminal of its own. `npx github:itznao/buddydex` opens it. Type to whisper, press Tab for the dex and Ctrl+C to quit. Click the buddy to pat it. It needs about 40 columns and 20 rows; the dex likes 80 by 24.
+
+| Command | What it does |
+| --- | --- |
+| `buddydex setup codex` | adds the hooks to `~/.codex/hooks.json`; `gemini` uses `~/.gemini/settings.json`, `cursor` uses `~/.cursor/hooks.json` |
+| `buddydex remove codex` | takes them out again |
+| `buddydex event turn` | reports by hand, for an agent without hooks: `turn`, `commit`, `testsFailed` or `testsPassed` |
+
+Put `npx github:itznao/` in front, or after a setup use `node ~/.buddydex/buddydex.mjs`. The options for the window are `--calm`, `--silent`, `--south` and `--still`, which stops all animation.
+
+Setup keeps your other hooks and settings, and saves the file as it was beside it, with `.before-buddydex` at the end. It also puts a copy of the program in `.buddydex` in your home folder, which the hooks run; run setup again after an update. The hooks start it with `node`, so the agent must find that; an app on a Mac may not when Node came from nvm.
+
+Work done while the window is closed is added when it opens; commits that waited count as one. Codex and Cursor do not tell a hook whether a command failed, so there a commit or a passing test counts only when the output shows it.
+
+In the window a buddy speaks in ready-made lines and makes no model calls. It keeps "make sure you remember ..." and "remember that ...", and forgets when you ask. Its save and backups are in `.buddydex/terminal`. When that is empty, it starts with the newest backup from Claude Code, or with your `/buddy`.
+
 ## Your save
 
 Claude Code keeps the save in its own folder, and it stays there when you update or remove BuddyDex. After each finished turn BuddyDex also writes a copy to `.buddydex` in your home folder, one file for each day of the week. If the save is ever gone, the copy that was played longest is loaded at the next start.

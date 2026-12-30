@@ -22,7 +22,7 @@ const TEST = new RegExp(`${START}(?:${RUNNERS.join('|')})`)
 const SAYS_FAILED = /\b[1-9]\d* (?:tests? |specs? )?fail(?:ed|ing|ures?|s)?\b|\bfail(?:ed|ures?)?:? [1-9]\d*\b|^[^\S\n]*(?:FAIL|FAILED|not ok)\b/m
 const NOTHING_COMMITTED = /nothing (?:added )?to commit|no changes added to commit|^(?:fatal|error): /m
 // Git's own line for a new commit: proof even when a later command failed.
-const COMMITTED = /^\[.+ [0-9a-f]{7,}\]/m
+export const COMMITTED = /^\[.+ [0-9a-f]{7,}\]/m
 
 type Finished = { command: string; isError: boolean; output: string }
 export type Deed = 'commit' | 'testsPassed' | 'testsFailed'

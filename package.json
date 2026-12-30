@@ -1,0 +1,13 @@
+{
+  "name": "buddydex",
+  "version": "1.0.0",
+  "description": "A buddy collecting game for Claude Code, and for any terminal next to Codex, Gemini CLI or Cursor.",
+  "type": "module",
+  "bin": { "buddydex": "dist/buddydex.mjs" },
+  "files": ["dist", "LICENSE", "NOTICE.md", "README.md"],
+  "engines": { "node": ">=20" },
+  "license": "BSD-3-Clause",
+  "author": "itznao",
+  "repository": "github:itznao/buddydex",
+  "scripts": { "build": "bun terminal/build.ts", "test:terminal": "bun test --tsconfig-override terminal/tsconfig.json terminal" }
+}
