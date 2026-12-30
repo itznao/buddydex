@@ -253,7 +253,7 @@ function setUp(id, isOn, self) {
 `);
   return isOn ? `Added BuddyDex to ${file}.
 ${agent.after}
-Then run buddydex in a second terminal, next to ${agent.name}.` : `Took BuddyDex out of ${file}.`;
+Then open a second terminal next to ${agent.name} and run: npx github:itznao/buddydex` : `Took BuddyDex out of ${file}.`;
 }
 
 // terminal/window.ts

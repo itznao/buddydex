@@ -7,7 +7,7 @@
 All 44 buddies. Both seasons. Every animation, 1:1.<br>
 Plus everything they never got to do: eggs, a dex, whispers, friends, gifts and shinies.
 
-[![Release](https://img.shields.io/github/v/release/itznao/buddydex?style=flat-square&label=release&color=5cc977)](https://github.com/itznao/buddydex/releases)
+[![Release](https://img.shields.io/github/v/release/itznao/buddydex?sort=semver&style=flat-square&label=release&color=5cc977)](https://github.com/itznao/buddydex/releases)
 ![Buddies](https://img.shields.io/badge/buddies-44%20of%2044-b48cff?style=flat-square)
 ![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%7C%20Codex%20%7C%20Gemini%20CLI%20%7C%20Cursor-35b5d6?style=flat-square)
 [![License](https://img.shields.io/badge/code-BSD--3--Clause-9aa3b5?style=flat-square)](LICENSE)

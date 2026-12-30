@@ -84,5 +84,5 @@ export function setUp(id: string, isOn: boolean, self: string): string {
   if (before !== undefined && !existsSync(`${file}.before-buddydex`)) writeWhole(`${file}.before-buddydex`, before)
   writeWhole(file, `${JSON.stringify(withHooks(settings as Record<string, any>, agent, isOn), null, 2)}\n`)
 
-  return isOn ? `Added BuddyDex to ${file}.\n${agent.after}\nThen run buddydex in a second terminal, next to ${agent.name}.` : `Took BuddyDex out of ${file}.`
+  return isOn ? `Added BuddyDex to ${file}.\n${agent.after}\nThen open a second terminal next to ${agent.name} and run: npx github:itznao/buddydex` : `Took BuddyDex out of ${file}.`
 }
