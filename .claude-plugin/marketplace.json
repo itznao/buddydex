@@ -1,0 +1,12 @@
+{
+  "name": "buddydex",
+  "description": "BuddyDex, a buddy collecting game for Claude Code.",
+  "owner": { "name": "itznao", "url": "https://github.com/itznao" },
+  "plugins": [
+    {
+      "name": "buddydex",
+      "source": "./",
+      "description": "A small animated buddy beside the prompt, a dex to collect them in, and an egg that warms as you work."
+    }
+  ]
+}

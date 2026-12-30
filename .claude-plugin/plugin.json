@@ -1,0 +1,32 @@
+{
+  "name": "buddydex",
+  "version": "1.0.0",
+  "description": "A small animated buddy beside the prompt, a dex to collect them in, and an egg that warms as you work.",
+  "author": { "name": "itznao", "url": "https://github.com/itznao" },
+  "homepage": "https://github.com/itznao/buddydex",
+  "repository": "https://github.com/itznao/buddydex",
+  "license": "MIT",
+  "keywords": ["buddy", "pet", "companion", "collection", "terminal"],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "south": {
+      "type": "boolean",
+      "title": "Southern summer",
+      "description": "Show a calm beach in the /dex instead of falling snow.",
+      "default": false
+    },
+    "talk": {
+      "type": "string",
+      "title": "Buddy talk",
+      "description": "all: short lines from Haiku, on your own Claude usage. quiet: ready-made lines only, no model calls. off: silent.",
+      "options": ["all", "quiet", "off"],
+      "default": "all"
+    },
+    "calm": {
+      "type": "boolean",
+      "title": "Calm buddy",
+      "description": "Speaks only when you talk to it or something big happens, and nobody comes out to play. Eggs, gifts and friendship go on as usual.",
+      "default": false
+    }
+  }
+}
