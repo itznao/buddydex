@@ -54,4 +54,6 @@ A copy that `--plugin-dir` runs keeps its own save, apart from the installed one
 
 BuddyDex is a fan project. It is not made, checked or supported by Anthropic. **The art, the animations and the names of the buddies are Anthropic's**, from Claude Code, and the license does not cover them. They are in `hooks/art.ts`, four of the drawings are in `hooks/lines.ts` too, and the pictures on this page show them.
 
-The rest of the code was written for this plugin and is under the MIT license. See [LICENSE](LICENSE).
+The rest of the code was written for this plugin and is free for everyone under the BSD 3-Clause license. See [LICENSE](LICENSE) and [NOTICE](NOTICE.md).
+
+**Companies:** if you want paid support, custom work or something like this built for your team, [open an issue](https://github.com/itznao/buddydex/issues) and say hello.

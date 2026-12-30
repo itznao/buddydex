@@ -5,7 +5,7 @@
   "author": { "name": "itznao", "url": "https://github.com/itznao" },
   "homepage": "https://github.com/itznao/buddydex",
   "repository": "https://github.com/itznao/buddydex",
-  "license": "MIT",
+  "license": "BSD-3-Clause",
   "keywords": ["buddy", "pet", "companion", "collection", "terminal"],
   "types": "./types/index.d.ts",
   "userConfig": {
