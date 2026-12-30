@@ -2,6 +2,7 @@ import type { PetNote, PetRecord, PetTurn } from '../types'
 import { pick, type Rng } from './dice'
 import { write } from './diary'
 import { pictureRequest, readPicture, tierOf, type Picture } from './cards'
+import { renewBackups } from './backup'
 import { addGift, addPicture, canGive, isGiving, PLAIN_GIFTS, rollFind, spendStar, spendMood } from './gifts'
 import { kindOf, rarityOf } from './catalog'
 import { intentOf } from './intent'
@@ -456,6 +457,7 @@ async function removeEntries(
   const gone = [...removed.forever, ...removed.notes.map(one => one.text)]
   if (gone.length === 0) return ifNone
   speaker.lately.set(pet.id, removed)
+  await renewBackups($).catch(() => {})
 
   return lineFor(gone)
 }

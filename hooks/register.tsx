@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 import type { PetRecord, PetSave } from '../types'
+import { backUp, homeOf, restore } from './backup'
 import { dropStar } from './gifts'
 import { kindOf, LEGENDARY, SPRITE } from './catalog'
 import { widthOf } from './cells'
@@ -229,7 +230,7 @@ async function honour($: EngineInterface, speaker: Speaker, save: PetSave, id: s
 
 /** Loads the buddies hatched with Claude Code's own /buddy, for a person who has none here yet. Only that one file is read, and nothing of it is kept but the buddies. */
 async function bringOfficial($: EngineInterface) {
-  const home = (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
+  const home = await homeOf($)
   const folder = (await $.env.get('CLAUDE_CONFIG_DIR')) ?? (home && `${home}/.claude`)
   if (!folder) return
   // Most people have no such file.
@@ -238,11 +239,11 @@ async function bringOfficial($: EngineInterface) {
   if (pets.length > 0) await change($, save => adopt(save, pets))
 }
 
-/** Brings the collection up to today, with the buddies of a person who is new here. */
+/** Brings the collection up to today. An empty one is filled from a backup, or else with the buddies of a person who is new here. */
 async function begin($: EngineInterface) {
   const outcome = await change($)
   if (outcome.status !== 'ok' || outcome.save.pets.length > 0) return outcome
-  await bringOfficial($)
+  if (!(await restore($))) await bringOfficial($)
 
   return change($)
 }
@@ -401,6 +402,7 @@ export const register: Register = (on, options) => {
       if (pet) await giveByChance($, speaker, pet)
       const day = await today($)
       if (pet && (await shown($)).memories[pet.id]?.lastDay !== day) await impress($, pet.id, held => spendDay(held, day))
+      await backUp($)
     }
     if (e.agentId === undefined && e.reason === 'answer') void follow().catch(ignore)
 

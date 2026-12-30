@@ -26,7 +26,7 @@ Then type `/dex`. Your first egg is ready at once. The dex needs a terminal wind
 
 Have you hatched a buddy with Claude Code's own `/buddy`? It moves in on the first start, with its rarity, eyes, hat and stats, and your first egg is there as well. Two things are filled in: every buddy gets a gender, and one from spring 2026 gets a new name, because its old one is not in the file that is read.
 
-For this BuddyDex reads one file, `cc-plugin-buddy/buddies.json` in Claude Code's config folder, and only while you have no buddy in the dex. The file names your account by its id, which is used to work out your buddy on your computer. The id is not saved and not sent anywhere.
+For this BuddyDex reads one file, `cc-plugin-buddy/buddies.json` in Claude Code's config folder, and only while you have no buddy in the dex and no backup. The file names your account by its id, which is used to work out your buddy on your computer. The id is not saved and not sent anywhere.
 
 ### Settings
 
@@ -128,7 +128,13 @@ Lines and answers come from Claude Haiku, the pictures of gifts from Claude Sonn
 
 BuddyDex does not add commands, their output, files, or the project's name and folder. Text in those messages outside fenced code blocks can still mention them. Memories stay on your computer apart from those requests. Notes that look like passwords, contact details, paths, or health or money matters are not kept. What you ask it to remember for good is kept in your own words, unless it looks like a password or key.
 
-BuddyDex makes no network requests of its own, runs no commands and writes no files. Its save is kept by Claude Code, on your computer.
+BuddyDex makes no network requests of its own and runs no commands. Its save is kept on your computer.
+
+## Your save
+
+Claude Code keeps the save in its own folder, and it stays there when you update or remove BuddyDex. After each finished turn BuddyDex also writes a copy to `.buddydex` in your home folder, one file for each day of the week. If the save is ever gone, the copy that was played longest is loaded at the next start.
+
+The copies hold what your buddies remember, as plain text. When you ask a buddy to forget something, the old copies are deleted and a new one is written. What a traded buddy remembered can stay in a copy until that weekday comes around again. To move to another computer, take the `.buddydex` folder along before you hatch anything there. To start over for good, delete that folder as well.
 
 ## Fair play
 

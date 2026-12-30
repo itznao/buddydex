@@ -64,6 +64,19 @@ async function world($: any, on: any, opts: Opts = {}) {
   })
   on('command.register', (_: any, e: any) => ({ value: { command: e.name } }))
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
+  // No test may touch the real home folder.
+  mock.env(on, { HOME: '/home/sam' })
+  const files = new Map<string, string>()
+  const placeOf = (e: any) => e.path.replaceAll('\\', '/').replace(/^[A-Z]:/i, '')
+  on('fs.read', (_: any, e: any) => (files.has(placeOf(e)) ? { value: files.get(placeOf(e)) } : { deny: 'no such file' }))
+  on('fs.write', (_: any, e: any) => {
+    files.set(placeOf(e), e.text)
+    return { value: undefined }
+  })
+  on('fs.remove', (_: any, e: any) => {
+    files.delete(placeOf(e))
+    return { value: undefined }
+  })
   on('session.root', () => ({ value: opts.root ?? 'C:\\work\\topsecretproject' }))
   on('prompt.submit', (_: any, e: any) => ({ text: e.text }))
   on('turn.complete', () => ({ text: '' }))
@@ -77,7 +90,7 @@ async function world($: any, on: any, opts: Opts = {}) {
   })
 
   const w = {
-    clock, data, said, asked, beside,
+    clock, data, said, asked, beside, files,
     get memory() { return data.get(`memory:${CAT.id}`)?.value },
     get line() { return said.filter(Boolean).at(-1) },
     async prompt(text: string, over: Record<string, unknown> = {}) {
@@ -609,6 +622,18 @@ test('naming the forever ones clears all; undo restores both', async ($, on) => 
   await w.whisper('wait, bring it back')
   expect(w.memory.forever).toEqual(HELD.forever)
   expect(w.memory.notes).toEqual(HELD.notes)
+})
+
+test('what is forgotten leaves the backups too', async ($, on) => {
+  const w = await world($, on, { memory: { notes: [{ text: 'likes plum jam', score: 5 }] } })
+  await w.turn()
+  await w.clock.advance(24 * 60 * MINUTE)
+  await w.turn()
+  expect(w.files.size).toBe(2)
+  expect([...w.files.values()].join()).toContain('plum jam')
+  await w.whisper('forget everything')
+  expect(w.files.size).toBe(1)
+  expect([...w.files.values()].join()).not.toContain('plum jam')
 })
 
 test('undo only right after', async ($, on) => {

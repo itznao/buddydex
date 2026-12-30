@@ -48,7 +48,8 @@ export async function amend(
     const due = settle(held, today)
     const next = change(due)
     if (next === held) return { answer: { status: 'ok', save: held, changed: false } }
-    const save = { ...next, rev: held.rev + 1 }
+    // One that came from a backup keeps its higher count.
+    const save = { ...next, rev: Math.max(held.rev, next.rev) + 1 }
 
     return { answer: { status: 'ok', save, changed: next !== due }, write: save }
   })

@@ -67,12 +67,19 @@ async function begin($: Kit[0], on: Kit[1], entries: Record<string, unknown>, { 
   })
   mock.env(on, { HOME: '/home/sam' })
   const opened: string[] = []
+  // The host makes a path one of this system: with a drive in front on Windows.
+  const pathOf = (e: unknown) => (e as { path: string }).path.replaceAll('\\', '/').replace(/^[A-Z]:/i, '')
   on('fs.read', (_, e) => {
-    // The host makes it a path of this system: a drive in front on Windows.
-    const path = (e as { path: string }).path.replaceAll('\\', '/').replace(/^[A-Z]:/i, '')
+    const path = pathOf(e)
     opened.push(path)
 
     return (files[path] === undefined ? { deny: 'no such file' } : { value: files[path] }) as never
+  })
+  on('fs.write', (_, e) => {
+    const { text = '' } = e as { text?: string }
+    files[pathOf(e)] = text
+
+    return { value: undefined } as never
   })
   on('session.root', () => ({ value: 'C:\\work\\secret-garden' }) as never)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -141,8 +148,8 @@ test('a first run brings the buddies of /buddy along, with an egg that is ready'
   expect(saved().pets.map(pet => pet.id.split('/')[0])).toEqual(['winter', 'spring'])
   expect(saved().pets.every(pet => pet.name && ['boy', 'girl'].includes(pet.gender))).toBe(true)
   expect(saved()).toMatchObject({ active: saved().pets[0]?.id, egg: { ready: true } })
-  // Nothing but that one file is read, and no account id is kept.
-  expect(opened).toEqual([OFFICIAL])
+  // Nothing else but the backups is looked for, and no account id is kept.
+  expect(opened.filter(path => !path.includes('/.buddydex/'))).toEqual([OFFICIAL])
   expect(JSON.stringify(saved())).not.toContain('00000000')
   await $.command.run(run('dex'))
   expect(placed).toHaveLength(1)
@@ -152,6 +159,46 @@ test('a person who has buddies already keeps them, and the file stays closed', a
   const { saved, opened } = await begin($, on, { collection: saveWith([lynx]) }, { files: officialFile({ 'winter-2026': {} }, {}) })
   expect(saved().pets).toEqual([lynx])
   expect(opened).toEqual([])
+})
+
+const BACKUP = '/home/sam/.buddydex/backup-2.json'
+const backupOf = (save: PetSave) => JSON.stringify({ collection: save, memories: { [lynx.id]: memoryWith({ pats: 7 }) } })
+
+test('a finished turn backs the collection up, but never over one that was played longer', async ($, on) => {
+  const files: Record<string, string> = {}
+  const { clock, saved } = await begin($, on, { collection: saveWith([lynx]), [`memory:${lynx.id}`]: memoryWith({ pats: 7 }) }, { files })
+  await $.turn.complete(turn())
+  await clock.settle()
+  expect(JSON.parse(files[BACKUP] ?? '')).toMatchObject({ collection: { pets: [lynx], rev: saved().rev }, memories: { [lynx.id]: { pats: 7 } } })
+  const longer = backupOf(saveWith([lynx, cat], { rev: 900 }))
+  files[BACKUP] = longer
+  await $.turn.complete(turn())
+  await clock.settle()
+  expect(files[BACKUP]).toBe(longer)
+  // One that was cut short is no backup.
+  files[BACKUP] = longer.slice(0, 50)
+  await $.turn.complete(turn())
+  await clock.settle()
+  expect(files[BACKUP]).toContain(lynx.name)
+})
+
+test('a lost collection comes back from the longest played backup, with its memories', async ($, on) => {
+  const files = {
+    ...officialFile({ 'winter-2026': {} }, {}),
+    [BACKUP]: backupOf(saveWith([lynx, cat], { rev: 900 })),
+    [BACKUP.replace('2', '1')]: backupOf(saveWith([cat], { rev: 40 })),
+    [BACKUP.replace('2', '5')]: 'cut sho',
+  }
+  const { saved, memoryOf, clock } = await begin($, on, {}, { files })
+  expect(saved().pets).toEqual([lynx, cat])
+  expect(memoryOf(lynx.id).pats).toBe(7)
+  // It counts on from there, so that it can be backed up again.
+  expect(saved().rev > 900).toBe(true)
+  const before = files[BACKUP]
+  await $.turn.complete(turn())
+  await clock.settle()
+  expect(files[BACKUP]).not.toBe(before)
+  expect(JSON.parse(files[BACKUP] ?? '').collection.pets).toHaveLength(2)
 })
 
 test('a first run offers an egg, and hatching it brings a buddy', async ($, on) => {
