@@ -5,15 +5,26 @@ type Intent =
   | { does: 'keepForever'; words: string }
   | { does: 'forgetAll'; isForeverToo: boolean }
   | { does: 'undo' }
-  /** `asked`: words to keep as a note. `mayForget`: the person's own words ask to forget something. */
-  | { does: 'chat'; asked?: string; mayForget: boolean }
+  /** `asked`: words to keep as a note. `mayForget`: the person's own words ask to forget something. `isForGood`: they ask to keep something forever, but which words those are is for the buddy to tell. */
+  | { does: 'chat'; asked?: string; mayForget: boolean; isForGood?: boolean }
 
 const DONT = "(?:don't|dont|do not)"
 const LEAD = "(?:(?:please|pls|hey|hi|ok|okay|oh|and|also|but|just|actually|now|then|so|wait|no|yes|oops|sorry|(?:can|could|will|would) you|i want you to|i(?:'d| would) like you to|i need you to|you (?:must|should|have to)|@NAME)[\\s,.!:]+)*"
 /** Wording strong enough for a forever memory. */
-const STRONG = `(?:make sure (?:that )?(?:you |to )*(?:(?:always )?remember|(?:never(?: ever)?|${DONT}(?: ever)?) forget)|always remember|never(?: ever)?(?: you)? forget|${DONT}(?: you)? ever forget|remember (?:(?:this|that|it) )?(?:forever|for ever|for good|always))`
+const STRONG = `(?:make sure (?:that )?(?:you |to )*(?:(?:always )?remember|(?:never(?: ever)?|${DONT}(?: ever)?) forget)|(?:always|permanently) remember|never(?: ever)?(?: you)? forget|${DONT}(?: you)? ever forget|remember (?:(?:this|that|it) )?(?:forever|for ever|for good|always))`
 const PLAIN = `(?:remember|${DONT}(?: you)? forget)`
-/** "Remember when we..." chats about the past. */
+const FOR_GOOD = '(?:forever|for ever|for good|permanent(?:ly)?)'
+const STORE = `(?:your |the |my |a |an )?(?:forever|permanent)(?: (?:memor\\w+|notes?|list|ones?))?`
+/** "Add this to your forever memories: ..." */
+const FILED_AFTER = `(?:add|save|put|keep|store|note|pin|write)(?: down)?\\s+(?:(?:this|that|it)\\s+)?(?:(?:to|in|into|as)\\s+)?${STORE}\\s*(?:[:,]|\\bthat\\b)\\s*(.+)`
+/** "Add ... to your forever memories" */
+const FILED_BEFORE = `(?:add|save|put|keep|store|note|pin|write)(?: down)?\\s+(?:that\\s+)?(.+?)\\s+(?:to|in|into|as)\\s+${STORE}(?: please)?[\\s.!]*`
+/** "..., keep that forever" */
+const KEPT_AFTER = `(.+?)\\s*[,.;:!-]+\\s*(?:(?:and|so|please) )*(?:keep|save|store)\\s+(?:this|that|it)\\s+${FOR_GOOD}(?: please)?[\\s.!]*`
+/** An order to keep something for good, in whatever words; "I keep it forever" tells about someone. */
+const NOT_TOLD = `(?<!\\b(?:i|we|you|they|he|she|it|who|i'll|we'll|they'll|will|never|not|${DONT})\\s+)`
+const KEEP_FOR_GOOD = new RegExp(`${NOT_TOLD}\\b(?:(?:add|save|put|keep|store|note|pin|write|make|move|turn|lock|remember|memori[sz]e)\\b.*\\b${FOR_GOOD}|(?:always|permanently) remember|never(?: ever)? forget|${DONT} ever forget)\\b`, 'is')
+/** "Remember when we... chats about the past. */
 const PAST = "(?!\\s+(?:when|how|what|who|where|why|me|us)\\b)"
 const WORDS = "\\b[\\s:,.-]*(?:(?:this|that|it)\\s*[:,]\\s*|that\\b(?!')\\s*)?"
 
@@ -49,7 +60,8 @@ function forgetsAll(own: string, lead: string): Extract<Intent, { does: 'forgetA
   return { does: 'forgetAll', isForeverToo: namesForever && !KEEPS.test(tail) }
 }
 
-const isPointer = (words: string) => /^(?:this|that|it|these|those)?[\s.!]*$/i.test(words)
+/** Words that only point at something said before. */
+const isPointer = (words: string) => /^(?:(?:this|that|it|these|those)(?: (?:note|one|memory|thing|fact)s?)?)?[\s.!]*$/i.test(words)
 
 export function intentOf(whisper: string, buddyName: string): Intent {
   const said = whisper.trim().replace(/[’‘]/g, "'")
@@ -70,6 +82,11 @@ export function intentOf(whisper: string, buddyName: string): Intent {
   if (!isQuestion) {
     const forever = ordered(STRONG) ?? new RegExp(`^${lead}${PLAIN}${PAST}${WORDS}(.*?)[\\s,]+(?:forever|for ever|for good|no matter what)[\\s.!]*$`, 'isu').exec(said)?.[1]
     if (forever !== undefined) return { does: 'keepForever', words: isPointer(forever) ? '' : forever }
+    for (const form of [`${lead}${FILED_AFTER}`, `${lead}${FILED_BEFORE}`, KEPT_AFTER]) {
+      const words = new RegExp(`^${form}$`, 'isu').exec(said)?.[1]?.trim()
+      if (words && !isPointer(words)) return { does: 'keepForever', words }
+    }
+    if (KEEP_FOR_GOOD.test(said.replace(QUOTED, ' ').replace(/\b(?:can|could|will|would) you\b/gi, '')) && !ASKS.test(said.replace(NO_REQUEST, ' '))) return { does: 'chat', mayForget: false, isForGood: true }
     const asked = ordered(PLAIN)
     if (asked !== undefined) return { does: 'chat', asked, mayForget: false }
   }

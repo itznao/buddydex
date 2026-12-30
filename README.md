@@ -112,7 +112,7 @@ The buddy with you knows who else you have found, and decides by itself when to 
 Memory works by talking. There are no commands for it:
 
 - "remember that I like tea" makes a note. It keeps ten; a more important one takes the place of the least important.
-- "make sure you remember ..." keeps your words for good, 20 at most.
+- "make sure you remember ..." or "add ... to your forever memories" keeps your words for good, 20 at most. After something you just talked about, "keep that forever" works too: the buddy then puts it in its own words, and tells you what it kept. It never keeps anything for good unless you ask.
 - "forget that I like tea" removes one. "forget everything" clears the notes. "forget everything, including the forever ones" clears all.
 - "undo that", right after, brings back what was forgotten.
 

@@ -65,6 +65,8 @@ export type Speaker = {
   talks: Map<string, Exchange[]>
   /** Set while gifts are being drawn, so that none is drawn twice. */
   isDrawing: boolean
+  /** The buddy that could not tell what to keep forever: the next whisper to it may say. */
+  unsure?: string
   /** What the last whisper made each buddy forget, for an undo. */
   lately: Map<string, Removed>
 }
@@ -175,7 +177,8 @@ export async function answerByCode($: Dollar, speaker: Speaker, pet: PetRecord, 
   const removed = speaker.lately.get(pet.id)
   speaker.lately.delete(pet.id)
   if (intent.does === 'undo' && removed) return restore($, speaker, pet, removed)
-  if (intent.does === 'keepForever') return keepWords($, speaker, pet, intent.words)
+  // "Keep that forever": what "that" is, only a model can tell.
+  if (intent.does === 'keepForever' && (intent.words || speaker.setting !== 'all')) return keepWords($, speaker, pet, intent.words)
   if (intent.does === 'forgetAll') return forgetAll($, speaker, pet, intent.isForeverToo)
 
   return undefined
@@ -200,14 +203,17 @@ export async function answer($: Dollar, speaker: Speaker, pet: PetRecord, said: 
     }
 
     const intent = intentOf(said, pet.name)
-    const chat = intent.does === 'chat' ? intent : { asked: undefined, mayForget: false }
+    const chat = intent.does === 'chat' ? intent : { asked: undefined, mayForget: false, isForGood: intent.does === 'keepForever' }
+    const mayTell = speaker.unsure === pet.id && chat.asked === undefined && !chat.mayForget
+    speaker.unsure = undefined
     const listed = entriesOf(await recall($, pet.id))
     const { friends, others, canGive } = await optionsOf($, pet)
-    const whisper = { said, listed, friends, canGive, isAsked: chat.asked !== undefined }
+    const whisper = { said, listed, friends, canGive, isAsked: chat.asked !== undefined, isForGood: chat.isForGood === true || mayTell }
     const earlier = speaker.talks.get(pet.id) ?? []
     const reply = speaker.setting === 'quiet' ? undefined : await askModel($, speaker, pet, whisper, signal)
     const isLeft = signal.aborted || (await buddyOf($))?.id !== pet.id
-    const kept = chat.asked === undefined ? undefined : await keepAsked($, pet, chat.asked, reply)
+    if (chat.isForGood && reply && !reply.forever) speaker.unsure = pet.id
+    const kept = chat.isForGood || (mayTell && reply?.forever) ? await keepForGood($, speaker, pet, reply) : chat.asked === undefined ? undefined : await keepAsked($, pet, chat.asked, reply)
     if (isLeft) return undefined
     const isForgetting = !whisper.isAsked && listed.length > 0 && (chat.mayForget || (reply?.forgets?.length ?? 0) > 0)
     // A forever memory goes only when the person's own words ask for it, not on the model's word alone.
@@ -382,6 +388,16 @@ async function keepAsked($: Dollar, pet: PetRecord, words: string, reply?: Whisp
   if (!(await note($, pet, one, true))) return UNSAVED
 
   return reply?.line ?? `Noted: ${one.text}`
+}
+
+/** Keeps for good what the buddy made of the person's words, and always tells whether it did. */
+async function keepForGood($: Dollar, speaker: Speaker, pet: PetRecord, reply?: WhisperReply): Promise<string> {
+  const words = reply?.forever ?? ''
+  if (!words) return reply?.line ? `${reply.line} (Nothing new is kept forever.)` : keepWords($, speaker, pet, '')
+  const said = await keepWords($, speaker, pet, words)
+  const isKept = (await recall($, pet.id)).forever.includes(words.replace(/\s+/g, ' '))
+
+  return isKept ? `${reply?.line ?? said} (Kept forever: ${words})` : said
 }
 
 async function keepWords($: Dollar, speaker: Speaker, pet: PetRecord, words: string): Promise<string> {

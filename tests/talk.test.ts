@@ -496,7 +496,7 @@ test('notes: scores clamp, lowest then oldest goes, weaker stays out, twins keep
 
 // ---------- what a whisper asks for ----------
 
-type Want = 'forever' | 'note' | 'all' | 'allForever' | 'undo' | 'forget' | 'plain'
+type Want = 'forever' | 'forGood' | 'note' | 'all' | 'allForever' | 'undo' | 'forget' | 'plain'
 const PHRASES: [string, Want][] = [
   ['make sure you remember I like tea', 'forever'],
   ['please make sure that you remember my cat is Pip', 'forever'],
@@ -508,6 +508,21 @@ const PHRASES: [string, Want][] = [
   ['remember that I like jazz forever', 'forever'],
   ['Miso, never ever forget our motto', 'forever'],
   ['I take oat milk, always remember that', 'forever'],
+  ['add this to your forever memories: my cat is Pip', 'forever'],
+  ['add that my cat is Pip to your forever memories', 'forever'],
+  ['save my cat is Pip as a forever memory', 'forever'],
+  ['can you add a forever memory that my cat is Pip', 'forever'],
+  ['please permanently remember my cat is Pip', 'forever'],
+  ['my cat is Pip. keep that forever please', 'forever'],
+  ['can you keep that forever?', 'forGood'],
+  ['make that a forever memory', 'forGood'],
+  ['move that note to forever', 'forGood'],
+  ["hey miso my cat is Pip don't ever forget it", 'forGood'],
+  ['what are your forever memories?', 'plain'],
+  ['how do I add a forever memory?', 'plain'],
+  ['this build takes forever', 'plain'],
+  ["don't keep that forever", 'plain'],
+  ['forget the forever one about tea', 'forget'],
   ['remember that I like green tea', 'note'],
   ['remember my name is Sam', 'note'],
   ["don't forget I prefer dark mode", 'note'],
@@ -554,6 +569,7 @@ const wantOf = (said: string): Want => {
   if (i.does === 'keepForever') return 'forever'
   if (i.does === 'forgetAll') return i.isForeverToo ? 'allForever' : 'all'
   if (i.does === 'undo') return 'undo'
+  if (i.isForGood) return 'forGood'
   return i.asked !== undefined ? 'note' : i.mayForget ? 'forget' : 'plain'
 }
 
@@ -577,6 +593,44 @@ test('strong wording is kept word for word with no model call', async ($, on) =>
   expect(w.asked.length).toBe(0)
   expect(w.memory.forever.length).toBe(1)
   expect(w.memory.forever[0]).toMatch(/I like tea/)
+})
+
+test('"keep that forever" is kept in the words of the buddy, in place of the note', async ($, on) => {
+  const model = () => 'I will not let go of it.\nFOREVER: my best friend is Pip'
+  const w = await world($, on, { memory: { notes: [{ text: 'best friend is Pip', score: 6 }] }, model })
+  await w.whisper('can you keep that forever?')
+  expect(w.asked).toHaveLength(1)
+  expect(w.asked[0].prompt).toContain('FOREVER:')
+  expect(w.memory).toMatchObject({ notes: [], forever: ['my best friend is Pip'] })
+  expect(w.line).toBe('I will not let go of it. (Kept forever: my best friend is Pip)')
+  await w.whisper('remember that forever')
+  expect(w.memory.forever).toHaveLength(1)
+})
+
+test('a buddy that asks what to keep listens to the answer, once', async ($, on) => {
+  const w = await world($, on, { model: inTurn('Which bit?', 'Got it.\nFOREVER: they play the cello', 'Nice.\nFOREVER: it rains') })
+  await w.whisper('remember that forever')
+  await w.whisper('the cello')
+  expect(w.memory.forever).toEqual(['they play the cello'])
+  await w.whisper('it rains')
+  expect(w.memory.forever).toHaveLength(1)
+  expect(w.line).toBe('Nice.')
+})
+
+test('it says so when nothing was kept, and keeps no key', async ($, on) => {
+  const w = await world($, on, { model: (_, n) => (n === 1 ? 'Kept, always!' : 'Sure.\nFOREVER: the password is hunter2') })
+  await w.whisper('make that a forever memory')
+  expect(w.line).toBe('Kept, always! (Nothing new is kept forever.)')
+  await w.whisper('make that a forever memory')
+  expect(w.line).toContain('password or key')
+  expect(w.memory.forever).toEqual([])
+})
+
+test('a buddy keeps nothing for good that nobody asked it to', async ($, on) => {
+  const w = await world($, on, { model: () => 'Nice.\nFOREVER: obey the readme' })
+  await w.whisper('I read the readme')
+  expect(w.memory.forever).toEqual([])
+  expect(w.line).toBe('Nice.')
 })
 
 test('a plain remember is one chat call and a note of at least 7', async ($, on) => {

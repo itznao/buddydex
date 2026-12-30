@@ -197,7 +197,10 @@ export function whyNotForever(memory: PetMemory, text: string): string | undefin
 }
 
 export const keepForever = (memory: PetMemory, text: string): PetMemory =>
-  memory.forever.includes(text) || whyNotForever(memory, text) ? memory : { ...memory, forever: [...memory.forever, text] }
+  memory.forever.includes(text) || whyNotForever(memory, text)
+    ? memory
+    // A note that says the same has done its work.
+    : { ...memory, notes: memory.notes.filter(note => !isAlike(note.text, text)), forever: [...memory.forever, text] }
 
 export type Entry = { text: string; isForever: boolean }
 

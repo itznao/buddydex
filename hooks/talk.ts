@@ -100,7 +100,7 @@ type Friend = { name: string; kind: string; gender: PetRecord['gender'] }
 type Brought = { name: string; words: string }
 /** What it can do besides talking. */
 type Options = { friends?: readonly Friend[]; canGive?: boolean }
-type Whisper = Options & { said: string; earlier: readonly Exchange[]; listed: readonly Entry[]; isAsked: boolean; brought?: Brought; /** Set for one that is visited: whether it could come out to play now. */ canPlay?: boolean }
+type Whisper = Options & { said: string; earlier: readonly Exchange[]; listed: readonly Entry[]; isAsked: boolean; /** They ask to keep something for good, and which words is for the buddy to tell. */ isForGood?: boolean; brought?: Brought; /** Set for one that is visited: whether it could come out to play now. */ canPlay?: boolean }
 
 const broughtPart = ({ name, words }: Brought) =>
   [
@@ -113,6 +113,12 @@ const playPart = (canPlay: boolean) =>
   canPlay
     ? 'If you are asked to play or to come out, it is up to you. When you say yes, you must add a line with only this, or you stay in bed: PLAY: yes'
     : 'There is no room outside to play now. If you are asked to, say so, and do not say yes.'
+
+const foreverPart = [
+  'They seem to ask you to keep something for good. Find out what from these words, from what was said before, or from what you remember.',
+  'When it is clear, you must add a line with only that, as one short fact, or it is not kept, like this: FOREVER: their cat is called Pip',
+  'When it is not clear, ask what they mean, and do not say that you keep it. Add no NOTE line.',
+].join('\n')
 
 const giftPart = [
   'You have a small gift for them, if you want to give it now. It can be anything at all, real or impossible, as long as it is kind and suits you.',
@@ -178,7 +184,7 @@ export const ownRequest = ({ pet, memory, level }: Mind, { id, tells }: Moment, 
     200,
   )
 
-export function whisperRequest({ pet, memory, level }: Mind, { earlier, said, listed, isAsked, brought, canPlay, ...options }: Whisper) {
+export function whisperRequest({ pet, memory, level }: Mind, { earlier, said, listed, isAsked, isForGood = false, brought, canPlay, ...options }: Whisper) {
   const parts = [
     listed.length > 0 ? memoryPart(memory, listed) : factsOf(memory),
     ...optionParts(options),
@@ -186,6 +192,7 @@ export function whisperRequest({ pet, memory, level }: Mind, { earlier, said, li
     said ? `Now they whisper:\n${wrapped('said', said, SAID_LIMIT)}` : 'They did not ask you to go; you went by yourself, and they are listening.',
     ...(brought ? [broughtPart(brought)] : []),
     ...(canPlay === undefined ? [] : [playPart(canPlay)]),
+    ...(isForGood ? [foreverPart] : []),
     ...(isAsked ? ['They ask you to remember this, so this time do add the NOTE line.'] : []),
   ]
 
@@ -193,10 +200,11 @@ export function whisperRequest({ pet, memory, level }: Mind, { earlier, said, li
 }
 
 /** `visit`: what the buddy wants to say to another one, by its name. */
-export type WhisperReply = { line?: string; note?: PetNote; forgets?: number[]; visit?: { name: string; words: string }; gift?: string; plays?: true }
+export type WhisperReply = { line?: string; note?: PetNote; /** Counts only when the person asked for it. */ forever?: string; forgets?: number[]; visit?: { name: string; words: string }; gift?: string; plays?: true }
 
 const NOTE = /^[ \t*_]*note\b([^:\n]*):(.*)$/im
 const FORGET = /^[ \t*_]*forget[*_]*:(.*)$/im
+const FOREVER = /^[ \t*_]*forever[*_]*:(.*)$/im
 const GIFT = /^[ \t*_]*gift[*_]*:(.*)$/im
 const PLAY = /^[ \t*_]*play[*_]*:(.*)$/im
 const QUIET = /^\W*quiet\W*$/im
@@ -205,17 +213,19 @@ const VISIT = /^[ \t*_]*visit[ \t]+([^:\n]+):(.*)$/im
 /** Parts a whisper's answer into the line to show and what the buddy wants done. What is unfit is left out. */
 export function readWhisperReply(raw: string): WhisperReply {
   // An order can come at the end of a spoken line.
-  const answer = raw.replace(/[ \t]+(?=(?:NOTE(?: \d+)?|FORGET|GIFT|PLAY|VISIT [^:\n]{1,24}):)/g, '\n')
+  const answer = raw.replace(/[ \t]+(?=(?:NOTE(?: \d+)?|FOREVER|FORGET|GIFT|PLAY|VISIT [^:\n]{1,24}):)/g, '\n')
   const noted = NOTE.exec(answer)
   const text = noted && cleanNote(noted[2] ?? '')
+  const forever = (FOREVER.exec(answer)?.[1] ?? '').replace(/[*_]/g, '').trim()
   const named = FORGET.exec(answer)
   const going = VISIT.exec(answer)
   const gift = readGift(GIFT.exec(answer)?.[1] ?? '')
   const words = going && cleanLine(going[2] ?? '', WHISPER_LIMIT)
 
   return {
-    line: cleanLine([NOTE, FORGET, VISIT, GIFT, PLAY, QUIET].reduce((left, order) => left.replace(order, ''), answer), WHISPER_LIMIT),
+    line: cleanLine([NOTE, FOREVER, FORGET, VISIT, GIFT, PLAY, QUIET].reduce((left, order) => left.replace(order, ''), answer), WHISPER_LIMIT),
     ...(text ? { note: { text, score: scoreOf(noted[1]) } } : {}),
+    ...(forever ? { forever } : {}),
     ...(named ? { forgets: (named[1]?.match(/\d+/g) ?? []).map(Number) } : {}),
     ...(gift ? { gift } : {}),
     ...(/\byes\b/i.test(PLAY.exec(answer)?.[1] ?? '') ? { plays: true as const } : {}),
